@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ReadOrder · 读序校订</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/src/workbench/view.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div><strong>ReadOrder</strong><span>网页读序校订</span></div>
+    <label for="revision">受控文档修订 <select id="revision"></select></label>
+  </header>
+  <main id="workbench">
+    <section class="panel editor" aria-labelledby="order-title">
+      <h1 id="order-title">列块读序</h1>
+      <ol id="order"></ol>
+      <h2>前置约束</h2>
+      <ul id="rules"></ul>
+    </section>
+    <section class="panel preview" aria-labelledby="preview-title">
+      <h2 id="preview-title">文档预览</h2>
+      <div class="tools" aria-label="焦点预演">
+        <button id="previous" type="button">上一焦点</button>
+        <button id="next" type="button">下一焦点</button>
+        <output id="focus-state">尚未选择焦点</output>
+      </div>
+      <div id="reading"></div>
+      <section class="inspector" aria-labelledby="inspect-title">
+        <h3 id="inspect-title">表格上下文</h3>
+        <label for="cell">检查数据格</label>
+        <select id="cell"></select>
+        <output id="context"></output>
+      </section>
+    </section>
+    <section class="panel release" aria-labelledby="release-title">
+      <h2 id="release-title">校验与发布</h2>
+      <div class="tools">
+        <button id="verify" type="button">校验当前读序</button>
+        <button id="publish" type="button" disabled>发布证据</button>
+      </div>
+      <p id="status" role="status"></p>
+      <h3>本次会话发布记录</h3>
+      <ul id="history"></ul>
+      <pre id="receipt" hidden tabindex="0"></pre>
+    </section>
+    <section id="review-desk" class="panel review-desk"></section>
+  </main>
+</body>
+</html>
