@@ -96,6 +96,33 @@ export function receiptsPage(get) {
     if (data.rules.length) contents.append(
       card('发布时的前置条件', table(['前置列块', '受约束列块', '依据'], data.rules.map(rule =>
         [rule.before, rule.after, rule.reason]))));
+    if (data.languages) {
+      const lang = data.languages;
+      const languageCsv = () => csv(['类型', '键或标识', '位置', '自身语言说明', '应使用语言', '依据/来源'], [
+        ...(lang.spots ?? []).map(item => ['语言位置', item.key, item.location, item.declaredLang ?? '',
+          item.expectedLang ?? '', item.source]),
+        ...(lang.path ?? []).map(item => ['焦点路径', item.id, `#${item.index} 列块 ${item.block}`,
+          item.linkDeclaredLang ?? '', item.linkLang ?? '', item.linkSource]),
+        ...(lang.words ?? []).map(item => ['正文字词', item.key, `片段 ${item.paragraph} · 词序 ${item.index + 1} · 字词「${item.text}」`,
+          '', item.lang ?? '', item.source]),
+      ]);
+      const languageDetails = el('details');
+      languageDetails.append(el('summary', `当次正文字词语言（${lang.words?.length ?? 0} 条，表内显示前 200 条）`),
+        table(['正文片段', '字词', '语言', '来源'], (lang.words ?? []).slice(0, 200).map(word =>
+          [word.paragraph, word.text, word.lang, word.source])));
+      contents.append(card('发布当次 · 语言核对（按语义 ID 键控，翻译版本重排片段后仍可核对）',
+        summary([['文档容器语言', lang.documentLang ?? '—'], ['语言位置', lang.spots?.length ?? 0],
+          ['字词记录', lang.words?.length ?? 0], ['焦点路径跳数', lang.path?.length ?? 0]]),
+        table(['#', '焦点链接', '链接自身语言', '落点目标', '落点正文语言（只按目标）'],
+          (lang.path ?? []).map(link => [
+            link.index, link.id, link.linkLang ?? '—',
+            link.landing ? link.landing.targetId : `${link.target}（缺失）`,
+            link.landing ? (link.landing.expectedLang ?? '—') : '—',
+          ])),
+        languageDetails,
+        row(button('下载语言核对 CSV', () =>
+          download(`language-${data.revision}-${data.release}.csv`, languageCsv(), 'text/csv;charset=utf-8')))));
+    }
     const list = contents.querySelector('ol');
     for (const block of data.columns) list.append(el('li', block.title));
   }

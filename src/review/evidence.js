@@ -2,6 +2,7 @@ import { inspectDocument } from '../catalog/document.js';
 import { inspectPath, readPath } from '../navigation/focus.js';
 import { inspectOrder } from '../navigation/order.js';
 import { mapTable } from '../table/model.js';
+import { evaluateLanguages } from '../catalog/language.js';
 
 export function verifyReading(doc, order, observed) {
   const errors = [...inspectDocument(doc).errors, ...inspectOrder(doc, order)];
@@ -41,6 +42,9 @@ export function verifyReading(doc, order, observed) {
     });
   }
   if (tables.length !== observed.tables.length) errors.push('预览中的表格数量与受控修订不同');
+  // 双语语言计划核对：漏设/误设局部 lang、落点语言不符都会给出位置并阻止发布。
+  const languageResult = evaluateLanguages(doc, order, observed);
+  errors.push(...languageResult.errors);
   return {
     errors,
     reading: {
@@ -56,6 +60,7 @@ export function verifyReading(doc, order, observed) {
       paragraphs,
       tables,
       rules: structuredClone(doc.rules),
+      languages: languageResult.audit,
     },
   };
 }

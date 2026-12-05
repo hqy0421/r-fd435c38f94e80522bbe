@@ -48,8 +48,17 @@ export function checkReceipt(raw) {
     if (!item || !order.has(item.before) || !order.has(item.after) ||
         value.order.indexOf(item.before) >= value.order.indexOf(item.after)) throw new Error('发布前置约束与读序冲突。');
   }
+  // 语言审计为可选的当次核对记录（旧版发布没有该字段）；只做结构认领，内容由阅读器展示。
+  let languages = null;
+  if (value.languages && typeof value.languages === 'object' && !Array.isArray(value.languages) &&
+      typeof value.languages.documentLang === 'string' &&
+      Array.isArray(value.languages.spots) && Array.isArray(value.languages.words) &&
+      Array.isArray(value.languages.path)) {
+    languages = value.languages;
+  }
   return { document: value.document, release: value.id, title: value.title, revision: value.revision,
-    stamp: value.publishedAt, columns: value.columns, cells, blocks, path: value.path, rules: value.rules };
+    stamp: value.publishedAt, columns: value.columns, cells, blocks, path: value.path, rules: value.rules,
+    languages };
 }
 
 export function releaseLines(receipt) {

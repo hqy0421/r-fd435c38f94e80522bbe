@@ -2,6 +2,7 @@ import { installDesk } from './desk.js';
 import { domId, revisions } from '../catalog/document.js';
 import { mapTable } from '../table/model.js';
 import { createWorkspace } from '../review/workspace.js';
+import { collectLanguageObservation } from '../navigation/language.js';
 
 const byId = (id) => document.getElementById(id);
 const reading = byId('reading');
@@ -20,8 +21,10 @@ function element(tag, attributes = {}, content) {
 
 function renderTable(model) {
   const { mappings } = mapTable(model);
-  const table = element('table', { id: domId(model.id), tabindex: -1 });
-  table.append(element('caption', {}, model.caption));
+  const tableAttrs = { id: domId(model.id), tabindex: -1 };
+  if (model.lang) tableAttrs.lang = model.lang;
+  const table = element('table', tableAttrs);
+  table.append(element('caption', { 'data-lang-spot': `caption:${model.id}` }, model.caption));
   for (const group of model.groups) {
     const section = element(group.kind, { 'data-group': group.id });
     for (const row of group.rows) {
@@ -30,6 +33,7 @@ function renderTable(model) {
         const attrs = { id: domId(cell.id), rowspan: cell.rowSpan ?? 1, colspan: cell.colSpan ?? 1 };
         if (cell.scope) attrs.scope = cell.scope;
         else attrs.headers = (mappings.get(cell.id)?.headers ?? []).map(domId).join(' ');
+        if (cell.lang) attrs.lang = cell.lang;
         tr.append(element(cell.scope ? 'th' : 'td', attrs, cell.text));
       }
       section.append(tr);
@@ -39,20 +43,42 @@ function renderTable(model) {
   return table;
 }
 
+function renderParagraph(paragraph) {
+  const attrs = { id: domId(paragraph.id), tabindex: -1 };
+  if (paragraph.lang) attrs.lang = paragraph.lang;
+  const node = element('p', attrs);
+  if (Array.isArray(paragraph.runs) && paragraph.runs.length) {
+    paragraph.runs.forEach((run, index) => {
+      const runAttrs = { 'data-lang-run': `${paragraph.id}:${index}` };
+      if (run.lang) runAttrs.lang = run.lang;
+      node.append(element('span', runAttrs, run.text));
+    });
+  } else {
+    node.textContent = paragraph.text;
+  }
+  return node;
+}
+
 function renderBlock(block) {
-  const section = element('section', {
+  const sectionAttrs = {
     'data-block': block.id,
     class: `reading-block ${block.column}`,
     'aria-labelledby': domId(`title-${block.id}`),
-  }, [element('h4', { id: domId(`title-${block.id}`) }, block.title)]);
-  for (const p of block.paragraphs) {
-    section.append(element('p', { id: domId(p.id), tabindex: -1 }, p.text));
+  };
+  if (block.lang) sectionAttrs.lang = block.lang;
+  const section = element('section', sectionAttrs, [element('h4', { id: domId(`title-${block.id}`) }, block.title)]);
+  for (const paragraph of block.paragraphs) {
+    section.append(renderParagraph(paragraph));
   }
   if (block.table) section.append(renderTable(block.table));
-  for (const link of block.links) section.append(element('a', {
-    id: domId(link.id),
-    href: `#${domId(link.target)}`,
-  }, link.label));
+  for (const link of block.links) {
+    const linkAttrs = {
+      id: domId(link.id),
+      href: `#${domId(link.target)}`,
+    };
+    if (link.lang) linkAttrs.lang = link.lang;
+    section.append(element('a', linkAttrs, link.label));
+  }
   return section;
 }
 
@@ -89,7 +115,7 @@ function renderDraft(focusAfterMove = '') {
   }));
   byId('rules').replaceChildren(...doc.rules.map((rule) => element('li', {}, rule.reason)));
   const blocks = element('div', { class: 'reading-columns' }, order.map((id) => renderBlock(indexes.get(id))));
-  reading.replaceChildren(element('article', { lang: doc.lang }, [element('h3', {}, doc.title), blocks]));
+  reading.replaceChildren(element('article', { lang: doc.lang, 'data-lang-spot': 'document' }, [element('h3', {}, doc.title), blocks]));
   const select = byId('cell');
   const selection = select.value;
   select.replaceChildren(...doc.blocks.flatMap(({ table }) => table ?
@@ -142,6 +168,7 @@ function observation() {
         headers: cell.headers.split(/\s+/).filter(Boolean).map(stripPrefix),
       }))),
     })),
+    languages: collectLanguageObservation(reading),
   };
 }
 

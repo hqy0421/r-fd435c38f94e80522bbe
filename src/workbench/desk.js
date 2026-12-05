@@ -14,6 +14,7 @@ import { passagePage } from './passages.js';
 import { selectionPage } from './selections.js';
 import { referencePage, searchPage, structurePage, textPage } from './structure.js';
 import { tablesPage } from './table-view.js';
+import { languagePage } from './language.js';
 import { button, el, row } from './ui.js';
 import { domId } from '../catalog/document.js';
 
@@ -39,6 +40,7 @@ export function installDesk(root, get, reading) {
   const sections = [
     ['正文结构', () => structurePage(get,locate)],
     ['链接与约束', () => referencePage(get,locate)],
+    ['语言核对', () => languagePage(get,locate,reading)],
     ['查找正文', () => searchPage(get,locate)],
     ['表格检查', () => tablesPage(get,locate)],
     ['文字统计', () => textPage(get,locate)],

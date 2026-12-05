@@ -53,8 +53,87 @@ function sample(revision, late) {
   };
 }
 
-const samples = [sample('r1', false), sample('r2', true)];
+// 双语修订 r3：中文正文里混排英文词，英文链接自带 lang 说明；
+// 自带说明的英文链接放在中文块中仍按英文读，无声明链接按容器中文读；
+// 焦点落点语言只看目标正文。该修订的列块顺序相对 r1 重排，语义 ID 保持稳定，
+// 用于跨翻译版本按身份核对字词与焦点路径语言。
+function bilingualSample() {
+  return {
+    id: documentId,
+    revision: 'r3',
+    title: '河湾文化站开放日 · Riverbank Open Day',
+    lang: 'zh-CN',
+    blocks: [
+      { id: 'intro', title: '参观导语', column: 'west',
+        paragraphs: [{
+          id: 'purpose',
+          text: '河湾文化站开放日（Riverbank Open Day）提供静音场次与手语导览，现场有 English Q&A 咨询台。先了解入口，再查场次。',
+          runs: [
+            { text: '河湾文化站开放日（' },
+            { text: 'Riverbank Open Day', lang: 'en' },
+            { text: '）提供静音场次与手语导览，现场有 ' },
+            { text: 'English Q&A', lang: 'en' },
+            { text: ' 咨询台。先了解入口，再查场次。' },
+          ],
+        }],
+        links: [
+          { id: 'jump', label: '跳到无台阶入口说明', target: 'access' },
+          { id: 'english-guide', label: 'English Access Guide', lang: 'en', target: 'access' },
+          { id: 'map-link', label: '查看河湾步道地图 Map', target: 'arrival' },
+        ] },
+      { id: 'sessions', title: '场次时段', column: 'east',
+        paragraphs: [{
+          id: 'notice',
+          text: '北厅第二场 11:20 开始，静音场次期间请将手机调至 silent 模式。',
+          runs: [
+            { text: '北厅第二场 11:20 开始，静音场次期间请将手机调至 ' },
+            { text: 'silent', lang: 'en' },
+            { text: ' 模式。' },
+          ],
+        }],
+        table: schedule(true),
+        links: [{ id: 'access-link', label: '查看入口说明', target: 'access' }] },
+      { id: 'venues', title: '到场路线', column: 'west',
+        paragraphs: [{
+          id: 'arrival',
+          text: '从河堤步道 Riverside Walk 到达。入口志愿者在西廊内，可索取英文路线单。',
+          runs: [
+            { text: '从河堤步道 ' },
+            { text: 'Riverside Walk', lang: 'en' },
+            { text: ' 到达。入口志愿者在西廊内，可索取英文路线单。' },
+          ],
+        }],
+        links: [{ id: 'hours', label: '查看静音场次', target: 'schedule' }] },
+      { id: 'support', title: '无障碍说明', column: 'east',
+        paragraphs: [
+          {
+            id: 'access',
+            text: '北厅西廊入口无台阶，转弯处留有通行空间；英语读者可参阅 Step-free Entry 说明。',
+            runs: [
+              { text: '北厅西廊入口无台阶，转弯处留有通行空间；英语读者可参阅 ' },
+              { text: 'Step-free Entry', lang: 'en' },
+              { text: ' 说明。' },
+            ],
+          },
+          { id: 'access-en', lang: 'en',
+            text: 'The west corridor entrance at North Hall is step-free, with enough turning space for wheelchairs.' },
+        ],
+        links: [
+          { id: 'return-link', label: '返回参观导语', target: 'purpose' },
+          { id: 'english-return', label: 'Back to Introduction', lang: 'en', target: 'purpose' },
+        ] },
+    ],
+    rules: [
+      { before: 'intro', after: 'venues', reason: '参观导语须先于到场路线' },
+      { before: 'intro', after: 'sessions', reason: '参观导语须先于场次时段' },
+      { before: 'intro', after: 'support', reason: '参观导语须先于无障碍说明' },
+    ],
+  };
+}
+
+const samples = [sample('r1', false), sample('r2', true), bilingualSample()];
 export const revisions = samples.map(({ revision }) => revision);
+export const revisionTitles = Object.fromEntries(samples.map((entry) => [entry.revision, entry.title]));
 
 // Authored IDs identify semantic objects. DOM IDs are derived consistently in the preview.
 export function domId(id) {
